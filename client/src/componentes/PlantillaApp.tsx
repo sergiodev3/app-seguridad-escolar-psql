@@ -30,8 +30,9 @@ export function PlantillaApp() {
   const esModerador = usuario.rol === 'moderador';
 
   return (
-    <div className="min-h-svh pb-24 md:pb-10">
-      <header className="fondo-marca sticky top-0 z-[1100] text-white shadow-lg shadow-marca/20">
+    <div className="min-h-svh pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">
+      {/* pt-[env(safe-area-inset-top)]: instalada en iPhone, deja libre la zona de la hora y la batería */}
+      <header className="fondo-marca sticky top-0 z-[1100] pt-[env(safe-area-inset-top)] text-white shadow-lg shadow-marca/20">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
           <Link to="/inicio" aria-label="Ir al inicio"><Logo /></Link>
 
@@ -81,9 +82,10 @@ export function PlantillaApp() {
         </Suspense>
       </main>
 
-      {/* Menú inferior tipo app: solo en celular, al alcance del pulgar */}
+      {/* Menú inferior tipo app: solo en celular, al alcance del pulgar.
+          env(safe-area-inset-bottom): en iPhone sin botón, queda arriba de la barra de inicio */}
       <nav
-        className="fixed inset-x-3 bottom-3 z-[1100] rounded-2xl border bg-card/95 p-1.5 shadow-xl shadow-marca/15 backdrop-blur md:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-[1100] rounded-2xl border bg-card/95 p-1.5 shadow-xl shadow-marca/15 backdrop-blur md:hidden"
         aria-label="Menú principal"
       >
         <ul className="grid grid-cols-5">

@@ -4,6 +4,20 @@ import { readFileSync } from 'node:fs';
 import bcrypt from 'bcryptjs';
 import pool from './conexion.js';
 
+// La contraseña del moderador NUNCA va escrita en el código (el repositorio es público):
+// viene de la variable MODERADOR_PASSWORD. Se revisa ANTES de tocar la base, para no dejarla a medias.
+const passwordModerador = process.env.MODERADOR_PASSWORD;
+const EJEMPLO = 'cambia-esta-contraseña';   // el valor de .env.example es público: nunca sirve
+if (!passwordModerador || passwordModerador.length < 8 || passwordModerador === EJEMPLO) {
+  console.error(
+    'Falta MODERADOR_PASSWORD (mínimo 8 caracteres y distinta al ejemplo de .env.example).\n' +
+    '  En local: agrégala a tu archivo .env\n' +
+    '  En Railway: agrégala en las variables del servicio de la API\n' +
+    'No se hizo ningún cambio en la base de datos.'
+  );
+  process.exit(1);
+}
+
 const esquema = readFileSync(new URL('./esquema.sql', import.meta.url), 'utf8');
 await pool.query(esquema);
 
@@ -28,13 +42,20 @@ if (rows[0].n === 0) {
   for (const punto of PUNTOS) await pool.query(sqlPunto, punto);
 }
 
-// Moderador inicial
-await pool.query(
+// Moderador inicial. Si ya existe, se actualiza su contraseña con la de MODERADOR_PASSWORD:
+// así, para cambiarla basta con cambiar la variable y volver a correr npm run db:init.
+// WHERE rol = 'moderador': nunca toca a un alumno que se haya registrado con esa matrícula.
+// (xmax = 0) es un truco de PostgreSQL para saber si la fila se insertó (true) o se actualizó (false)
+const { rows: moderador } = await pool.query(
   `INSERT INTO usuarios (nombre, matricula, grupo_escolar, password_hash, rol)
    VALUES ($1, $2, $3, $4, 'moderador')
-   ON CONFLICT (matricula) DO NOTHING`,
-  ['Docente moderador', 'moderador', 'DOCENTE', bcrypt.hashSync('moderador123', 10)]
+   ON CONFLICT (matricula) DO UPDATE SET password_hash = EXCLUDED.password_hash
+   WHERE usuarios.rol = 'moderador'
+   RETURNING (xmax = 0) AS creado`,
+  ['Docente moderador', 'moderador', 'DOCENTE', bcrypt.hashSync(passwordModerador, 10)]
 );
+if (moderador.length === 0) console.warn('Aviso: la matrícula "moderador" la tiene un alumno; no se modificó.');
+else console.log(moderador[0].creado ? 'Moderador creado' : 'Contraseña del moderador actualizada');
 
 console.log('Base de datos lista');
 await pool.end();   // cierra las conexiones para que el script termine
