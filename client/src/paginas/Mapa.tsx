@@ -4,6 +4,7 @@ import { Circle, Marker, Popup } from 'react-leaflet';
 import { Map as IconoMapa } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PLANTEL } from '@/lib/config';
+import { pinPlantel } from '@/lib/marcadores';
 import { FRANJAS, TIPOS } from '@/lib/formato';
 import type { ReporteMapa } from '@/lib/tipos';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
@@ -46,7 +47,7 @@ export function Mapa() {
       </Card>
 
       <MapaBase zoom={16} className="h-[60svh]">
-        <Marker position={PLANTEL}><Popup>Plantel</Popup></Marker>
+        <Marker position={PLANTEL} icon={pinPlantel}><Popup>Plantel</Popup></Marker>
         {reportes?.map((r) => (
           <Circle
             key={r.id}

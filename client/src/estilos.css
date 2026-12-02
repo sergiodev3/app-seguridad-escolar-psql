@@ -141,3 +141,54 @@
   font-family: inherit;
   isolation: isolate;
 }
+
+/* Pines SVG (lib/marcadores.ts) */
+.pin-mapa {
+  background: none;
+  border: none;
+}
+.pin-mapa svg {
+  overflow: visible;
+  filter: drop-shadow(0 6px 6px rgb(0 0 0 / 0.35));
+  transform-origin: 50% 100%;            /* crece y rebota desde la punta */
+}
+/* Al marcar un punto, el pin "cae" sobre el mapa */
+.pin-reporte svg {
+  animation: caer-pin 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Mientras se arrastra, el pin se levanta un poco */
+.pin-reporte.leaflet-drag-target svg,
+.pin-reporte:active svg {
+  transform: translateY(-6px) scale(1.12);
+  transition: transform 0.15s;
+}
+/* Anillo en la punta para que el punto exacto se vea en un mapa con mucho detalle */
+.pin-reporte::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 47px;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 9999px;
+  border: 3px solid #d32f2f;
+  animation: onda-pin 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes caer-pin {
+  0% { transform: translateY(-24px) scale(0.8); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes onda-pin {
+  0% { transform: scale(0.3); opacity: 0.9; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin-reporte svg,
+  .pin-reporte::after {
+    animation: none;
+  }
+}
