@@ -47,6 +47,7 @@ Es el proyecto de referencia de la materia de desarrollo de aplicaciones web: el
 | --- | --- | --- |
 | Vista | React 19 + TypeScript + [Vite](https://vite.dev/) | Componentes con tipos, recarga instantánea y compilación |
 | Navegación | React Router | Una ruta por pantalla dentro de una sola página (SPA) |
+| Diseño | [shadcn/ui](https://ui.shadcn.com/) + Tailwind CSS v4 + `lucide-react` | Componentes accesibles, tema propio e íconos |
 | Mapas | [Leaflet](https://leafletjs.com/) + `react-leaflet` + OpenStreetMap | Mapa de zonas, ubicación del reporte y alertas |
 | Servidor | Node.js 22 + Express 5 | API REST y archivos estáticos |
 | Base de datos | PostgreSQL + `pg` | Persistencia, llaves foráneas y transacciones |
@@ -540,22 +541,46 @@ seguridad-escolar/
 │   └── routes/               # URL → controlador
 └── client/                   # Vista: React + TypeScript + Vite
     ├── index.html            # Única página HTML: React se monta en <div id="root">
-    ├── vite.config.ts        # Proxy /api → Express en desarrollo
+    ├── vite.config.ts        # Tailwind, alias @ → src y proxy /api → Express
+    ├── components.json       # Configuración de shadcn/ui (dónde copia los componentes)
     ├── vercel.json           # Toda ruta → index.html (React Router decide)
     └── src/
         ├── main.tsx          # Punto de entrada
-        ├── App.tsx           # Rutas: qué página va en cada dirección
-        ├── estilos.css       # Mobile first
+        ├── App.tsx           # Rutas y carga diferida (lazy) de cada pantalla
+        ├── estilos.css       # Tailwind + tema: colores, tipografía y radios de la app
         ├── lib/
         │   ├── config.ts     # Dirección de la API (VITE_API_URL) y coordenadas del plantel
         │   ├── api.ts        # fetch con token, un solo lugar
         │   ├── sesion.ts     # Guardar/leer sesión en localStorage
         │   ├── tipos.ts      # Tipos de los datos que devuelve la API
-        │   └── ubicacion.ts  # GPS con límite de 4 s
-        ├── componentes/      # Piezas reutilizables: Encabezado, Mensaje, MapaBase,
-        │                     # BotonAlerta y RutaPrivada (protege páginas por sesión/rol)
+        │   ├── formato.ts    # Etiquetas, colores por tipo, hora, iniciales
+        │   ├── ubicacion.ts  # GPS con límite de 4 s
+        │   └── utils.ts      # cn(): une clases de Tailwind sin conflictos
+        ├── componentes/
+        │   ├── ui/           # Componentes de shadcn/ui (Button, Card, Tabs...): código nuestro, editable
+        │   └── *.tsx         # Piezas de la app: PlantillaApp (encabezado + menú inferior),
+        │                     # PlantillaAcceso, BotonAlerta, MapaBase, OpcionesChip, RutaPrivada...
         └── paginas/          # Una por pantalla: Login, Registro, Inicio, Reportar,
                               # Mapa, Grupos, Perfil, Moderador
+```
+
+### Diseño de la vista (shadcn/ui)
+
+[shadcn/ui](https://ui.shadcn.com/) **no se instala como librería**: su CLI copia el código de cada componente a `client/src/componentes/ui/`. Desde ese momento el archivo es del proyecto y se puede modificar; por ejemplo, a `button.tsx` se le agregó el tamaño `xl` (48 px de alto, cómodo para el dedo).
+
+| Pieza | Para qué |
+| --- | --- |
+| Tailwind CSS v4 | Estilos con clases (`bg-primary rounded-xl px-4`) |
+| Radix UI | Comportamiento accesible de diálogos, selects y pestañas (teclado, foco, lectores de pantalla) |
+| Variables CSS en `estilos.css` | El tema: cambiar `--primary` cambia el color de toda la app |
+| `lucide-react` | Íconos |
+| `sonner` | Avisos flotantes (*toasts*) en lugar de `alert()` |
+
+Agregar un componente nuevo:
+
+```bash
+cd client
+npx shadcn@latest add dialog     # queda en src/componentes/ui/dialog.tsx
 ```
 
 ### Scripts
@@ -745,7 +770,7 @@ flowchart LR
 
 | Paso | Qué hacer | Archivos | Concepto clave | Cómo comprobarlo |
 | --- | --- | --- | --- | --- |
-| 18 | Crear la vista con `npm create vite@latest client -- --template react-ts` y los estilos *mobile first* | `client/`, `client/src/estilos.css` | Vite, responsive, variables CSS | Se ve bien en modo celular de DevTools |
+| 18 | Crear la vista con `npm create vite@latest client -- --template react-ts`; instalar Tailwind, `npx shadcn@latest init` y definir el tema | `client/`, `client/src/estilos.css`, `components.json` | Vite, Tailwind, variables CSS, *mobile first* | Se ve bien en modo celular de DevTools |
 | 19 | Dirección de la API, sesión en `localStorage`, función única `api<T>()` con el token y tipos de la API | `client/src/lib/config.ts`, `sesion.ts`, `api.ts`, `tipos.ts`, `client/vite.config.ts` | `fetch`, genéricos de TypeScript, proxy | — |
 | 20 | Rutas con React Router y `RutaPrivada`; login, registro y menú de inicio con "Hola, nombre" y cerrar sesión | `App.tsx`, `componentes/RutaPrivada.tsx`, `paginas/Login.tsx`, `Registro.tsx`, `Inicio.tsx` | SPA, `onSubmit`, `FormData` | Registro → inicio sin volver a escribir datos |
 | 21 | Perfil con datos del usuario y contactos | `paginas/Perfil.tsx` | `useState`, `useEffect`, React escapa el texto | Agregar y eliminar contactos |
