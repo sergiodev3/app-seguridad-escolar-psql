@@ -10,9 +10,10 @@ Es el proyecto de referencia de la materia de desarrollo de aplicaciones web: el
 
 > Requisitos: **Node.js 22+** y **PostgreSQL** (con pgAdmin).
 
-1. Instalar dependencias:
+1. Instalar dependencias (servidor y vista React):
    ```bash
    npm install
+   npm run client:install
    ```
 2. Crear la base de datos `seguridad_escolar` en pgAdmin.
 3. Copiar `.env.example` a `.env` y poner la contraseña de PostgreSQL en `DATABASE_URL`.
@@ -20,13 +21,16 @@ Es el proyecto de referencia de la materia de desarrollo de aplicaciones web: el
    ```bash
    npm run db:init
    ```
-5. Levantar el servidor:
+5. Levantar la API y la vista, cada una en su terminal:
    ```bash
-   npm run dev
+   npm run dev          # API Express en http://localhost:3000
+   npm run client:dev   # Vista React (Vite) en http://localhost:5173
    ```
-6. Abrir **http://localhost:3000**.
+6. Abrir **http://localhost:5173**.
 
-> **No usar Live Server.** Express sirve las páginas *y* la API en el mismo puerto. Con Live Server (puerto 5500) las llamadas a `/api` no llegan al servidor y aparece `Cannot GET`.
+> Vite reenvía todo lo que empieza con `/api` a Express (`proxy` en `client/vite.config.ts`). Para el navegador es el mismo origen, así que en desarrollo no hace falta CORS.
+>
+> Para probar la versión compilada sin Vite: `npm run build` y luego `npm start`. Express sirve `client/dist` y la API en **http://localhost:3000**.
 
 | Dato | Valor |
 | --- | --- |
@@ -41,8 +45,9 @@ Es el proyecto de referencia de la materia de desarrollo de aplicaciones web: el
 
 | Capa | Tecnología | Para qué se usa |
 | --- | --- | --- |
-| Vista | HTML, CSS y JavaScript (módulos ES) | Una página por pantalla, sin frameworks |
-| Mapas | [Leaflet](https://leafletjs.com/) + OpenStreetMap | Mapa de zonas, ubicación del reporte y alertas |
+| Vista | React 19 + TypeScript + [Vite](https://vite.dev/) | Componentes con tipos, recarga instantánea y compilación |
+| Navegación | React Router | Una ruta por pantalla dentro de una sola página (SPA) |
+| Mapas | [Leaflet](https://leafletjs.com/) + `react-leaflet` + OpenStreetMap | Mapa de zonas, ubicación del reporte y alertas |
 | Servidor | Node.js 22 + Express 5 | API REST y archivos estáticos |
 | Base de datos | PostgreSQL + `pg` | Persistencia, llaves foráneas y transacciones |
 | Seguridad | `bcryptjs` + `jsonwebtoken` | Contraseñas cifradas y sesión con JWT |
@@ -61,13 +66,13 @@ El backend sigue el patrón **Rutas → Middlewares → Controladores → Modelo
 | Middlewares | `src/middlewares/` | Filtros previos: ¿trae token?, ¿tiene el rol? |
 | Controladores | `src/controllers/` | **Reglas de negocio** y códigos de respuesta |
 | Modelos | `src/models/` | **Solo SQL**, siempre con parámetros (`$1`, `$2`) |
-| Vista | `public/` | Páginas HTML y su JavaScript |
+| Vista | `client/` | App React: páginas, componentes y la función `api()` |
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart LR
     subgraph Navegador
-        V["Páginas HTML<br/>public/*.html"] --> JS["public/js/api.js<br/>fetch + token"]
+        V["Páginas React<br/>client/src/paginas"] --> JS["client/src/lib/api.ts<br/>fetch + token"]
     end
 
     subgraph Servidor["Servidor Express (server.js)"]
@@ -92,7 +97,7 @@ Ejemplo: un alumno inicia sesión y luego consulta sus contactos.
 sequenceDiagram
     autonumber
     actor A as Alumno
-    participant F as Vista (index.html)
+    participant F as Vista (Login.tsx)
     participant API as Express
     participant MW as verificarToken
     participant DB as PostgreSQL
@@ -126,9 +131,9 @@ Un patrón de diseño es una solución probada a un problema que se repite. No e
 
 | Patrón | Idea en una línea | Dónde está |
 | --- | --- | --- |
-| MVC / arquitectura en capas | Cada capa hace una sola cosa | `src/routes`, `src/controllers`, `src/models`, `public/` |
+| MVC / arquitectura en capas | Cada capa hace una sola cosa | `src/routes`, `src/controllers`, `src/models`, `client/` |
 | Middleware (cadena de responsabilidad) | La petición pasa por filtros en fila | `server.js`, `src/middlewares/auth.js` |
-| Observer (eventos) | "Avísame cuando pase algo" | `public/js/*.js` |
+| Observer (eventos) | "Avísame cuando pase algo" | `client/src/paginas/*.tsx`, `client/src/componentes/*.tsx` |
 | Repositorio (modelos) | Un solo lugar habla con la base de datos | `src/models/*.model.js` |
 
 ### MVC / arquitectura en capas
@@ -141,12 +146,12 @@ Un patrón de diseño es una solución probada a un problema que se repite. No e
 
 | Capa | Archivo de ejemplo |
 | --- | --- |
-| Vista | `public/reportar.html` + `public/js/reportar.js` |
+| Vista | `client/src/paginas/Reportar.tsx` |
 | Ruta | `src/routes/reportes.routes.js` |
 | Controlador | `src/controllers/reportes.controller.js` (valida tipo, franja y ubicación; redondea coordenadas) |
 | Modelo | `src/models/reporte.model.js` (solo SQL) |
 
-> Variante del MVC clásico: aquí el controlador no genera HTML, responde **JSON**. La vista es independiente (`public/`) y pide los datos con `fetch` desde `public/js/api.js`.
+> Variante del MVC clásico: aquí el controlador no genera HTML, responde **JSON**. La vista es independiente (`client/`) y pide los datos con `fetch` desde `client/src/lib/api.ts`.
 
 ### Middleware (cadena de responsabilidad)
 
@@ -174,10 +179,10 @@ Petición → cors → express.json → verificarToken → soloRol → controlad
 
 **En el proyecto** (lado del navegador):
 
-- `public/js/alerta.js`: el botón de alerta escucha `pointerdown`, `pointerup` y `pointerleave` para saber si se mantuvo presionado 2 segundos.
-- `public/js/reportar.js`: `mapa.on('click', ...)` (Leaflet) marca la ubicación al tocar el mapa; el formulario escucha `submit`.
-- `public/js/mapa.js`: `filtros.addEventListener('change', pintarZonas)` vuelve a pintar las zonas al cambiar un filtro.
-- También en `grupos.js`, `moderador.js` y `perfil.js`.
+- `componentes/BotonAlerta.tsx`: el botón escucha `onPointerDown`, `onPointerUp` y `onPointerLeave` para saber si se mantuvo presionado 2 segundos.
+- `paginas/Reportar.tsx`: `useMapEvents({ click })` (react-leaflet) marca la ubicación al tocar el mapa; el formulario escucha `onSubmit`.
+- `paginas/Mapa.tsx`: cada filtro escucha `onChange`; `useEffect(..., [tipo, franja])` vuelve a pedir las zonas cuando cambian.
+- También en `Grupos.tsx`, `Moderador.tsx` y `Perfil.tsx`.
 
 > En el servidor no se usa `EventEmitter`; el patrón Observer aparece en la vista.
 
@@ -284,10 +289,10 @@ erDiagram
 
 La columna `usuarios.rol` solo admite dos valores (`CHECK (rol IN ('alumno','moderador'))`):
 
-- **Alumno**: se crea desde `registro.html` con el código del plantel (RN-01). Todo registro nace como `alumno`.
+- **Alumno**: se crea desde la página `/registro` con el código del plantel (RN-01). Todo registro nace como `alumno`.
 - **Moderador**: no se registra desde la app; `src/db/init.js` crea la cuenta inicial (`moderador` / `moderador123`, cámbiala en producción).
 
-El moderador también tiene sesión, así que puede usar todo lo que usa un alumno **más** sus funciones propias. Las rutas exclusivas están protegidas en el servidor con `soloRol('moderador')`, y la página `moderador.html` con `protegerPagina('moderador')`.
+El moderador también tiene sesión, así que puede usar todo lo que usa un alumno **más** sus funciones propias. Las rutas exclusivas están protegidas en el servidor con `soloRol('moderador')`, y la ruta `/moderador` con `<RutaPrivada rol="moderador" />`.
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false}}}%%
@@ -329,7 +334,7 @@ flowchart LR
 | Consultar el teléfono de la policía | ✅ | ✅ | `GET /api/config/policia` |
 | Cambiar el teléfono de la policía | ❌ | ✅ | `PUT /api/config/policia` |
 | Crear, unirse o salir de grupos | ✅ | ✅ | `/api/grupos`, `/api/puntos` |
-| Entrar a `moderador.html` | ❌ (redirige a `inicio.html`) | ✅ | — |
+| Entrar a `/moderador` | ❌ (redirige a `/inicio`) | ✅ | — |
 
 > Aunque el moderador apruebe reportes, en un reporte anónimo **nunca** ve al autor (RN-07).
 
@@ -339,10 +344,10 @@ flowchart LR
 
 | Módulo | Qué hace | Pantallas | API |
 | --- | --- | --- | --- |
-| **Base: usuarios** | Registro con código del plantel, login con JWT, roles y contactos de confianza | `index.html`, `registro.html`, `inicio.html`, `perfil.html` | `/api/auth`, `/api/contactos` |
-| **1. Reportes y mapa** | El alumno reporta un incidente, el moderador lo aprueba y aparece como zona aproximada en el mapa | `reportar.html`, `mapa.html`, `moderador.html` | `/api/reportes` |
-| **2. Botón de alerta** | Mantener 2 s registra la alerta con ubicación y llama a la policía municipal; opción de avisar por WhatsApp | `inicio.html`, `moderador.html` | `/api/alertas`, `/api/config` |
-| **3. Caminemos juntos** | Grupos del día para llegar o salir acompañados desde un punto de encuentro | `grupos.html` | `/api/grupos`, `/api/puntos` |
+| **Base: usuarios** | Registro con código del plantel, login con JWT, roles y contactos de confianza | `Login`, `Registro`, `Inicio`, `Perfil` | `/api/auth`, `/api/contactos` |
+| **1. Reportes y mapa** | El alumno reporta un incidente, el moderador lo aprueba y aparece como zona aproximada en el mapa | `Reportar`, `Mapa`, `Moderador` | `/api/reportes` |
+| **2. Botón de alerta** | Mantener 2 s registra la alerta con ubicación y llama a la policía municipal; opción de avisar por WhatsApp | `Inicio` (`BotonAlerta`), `Moderador` | `/api/alertas`, `/api/config` |
+| **3. Caminemos juntos** | Grupos del día para llegar o salir acompañados desde un punto de encuentro | `Grupos` | `/api/grupos`, `/api/puntos` |
 
 ### Ciclo de vida de un reporte
 
@@ -357,13 +362,13 @@ stateDiagram-v2
 
 ### Reportar un incidente
 
-Vista: `reportar.html` + `public/js/reportar.js`. Servidor: `reportes.controller.js → crear`.
+Vista: `client/src/paginas/Reportar.tsx`. Servidor: `reportes.controller.js → crear`.
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
-    A([El alumno abre reportar.html]) --> S{¿Tiene sesión?}
-    S -- No --> LOG([Redirige a index.html])
+    A([El alumno abre /reportar]) --> S{¿Tiene sesión?}
+    S -- No --> LOG([Redirige a /])
     S -- Sí --> F["Llena tipo, descripción,<br/>fecha, franja y anónimo"]
     F --> U{"¿Cómo marca<br/>la ubicación?"}
     U -- Toca el mapa --> M["Coloca el marcador"]
@@ -387,13 +392,13 @@ flowchart TD
 
 ### Moderar un reporte
 
-Vista: `moderador.html` + `public/js/moderador.js`. Servidor: `reportes.controller.js → pendientes / moderar`.
+Vista: `client/src/paginas/Moderador.tsx`. Servidor: `reportes.controller.js → pendientes / moderar`.
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
-    A([El moderador abre moderador.html]) --> R{¿Rol moderador?}
-    R -- No --> IN([Redirige a inicio.html])
+    A([El moderador abre /moderador]) --> R{¿Rol moderador?}
+    R -- No --> IN([Redirige a /inicio])
     R -- Sí --> P["GET /api/reportes/pendientes<br/>(soloRol)"]
     P --> AN{¿El reporte<br/>es anónimo?}
     AN -- Sí --> SN["Se muestra SIN autor (RN-07)"]
@@ -413,12 +418,12 @@ flowchart TD
 
 ### Botón de alerta
 
-Vista: `inicio.html` + `public/js/alerta.js`. Servidor: `alertas.controller.js`.
+Vista: `client/src/paginas/Inicio.tsx` + `client/src/componentes/BotonAlerta.tsx`. Servidor: `alertas.controller.js`.
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
-    I([El alumno abre inicio.html]) --> TEL["GET /api/config/policia<br/>(obtiene el teléfono)"]
+    I([El alumno abre /inicio]) --> TEL["GET /api/config/policia<br/>(obtiene el teléfono)"]
     TEL --> B([Presiona el botón de alerta])
     B --> T{"¿Lo mantiene<br/>2 segundos?"}
     T -- "No, lo soltó o deslizó<br/>el dedo fuera" --> X([Se cancela, RN-08])
@@ -439,14 +444,14 @@ flowchart TD
 
 ### Unirse a un grupo (transacción)
 
-Vista: `grupos.html` + `public/js/grupos.js`. Servidor: `grupos.controller.js → unirse` y `grupo.model.js`.
+Vista: `client/src/paginas/Grupos.tsx`. Servidor: `grupos.controller.js → unirse` y `grupo.model.js`.
 
 `grupo.model.js` usa `BEGIN ... FOR UPDATE ... COMMIT` para que, si dos alumnos se unen al mismo tiempo al último lugar, solo entre uno.
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
-    V([El alumno abre grupos.html]) --> LG["GET /api/grupos<br/>(solo los de hoy, RN-12)"]
+    V([El alumno abre /grupos]) --> LG["GET /api/grupos<br/>(solo los de hoy, RN-12)"]
     LG --> BT{"¿Qué botón<br/>ve en la tarjeta?"}
     BT -- Ya es integrante --> SAL(["Salir del grupo<br/>DELETE /api/grupos/:id/unirse"])
     BT -- Grupo lleno --> NB(["Sin botón"])
@@ -478,7 +483,7 @@ Las reglas viven en los **controladores**. La validación en la vista solo ayuda
 | RN-05 | El mapa solo muestra reportes `aprobados` | `reporte.model.js` | — |
 | RN-06 | Coordenadas públicas redondeadas a 3 decimales (≈ 100 m) | `reportes.controller.js` | — |
 | RN-07 | En un reporte anónimo nunca se devuelve el autor, ni al moderador | `reportes.controller.js` | — |
-| RN-08 | La alerta se confirma manteniendo el botón 2 segundos | `public/js/alerta.js` | Se cancela |
+| RN-08 | La alerta se confirma manteniendo el botón 2 segundos | `client/src/componentes/BotonAlerta.tsx` | Se cancela |
 | RN-09 | El teléfono de la policía solo lo cambia el moderador | `config.controller.js` | 403 |
 | RN-10 | Cupo de 2 a 10; nadie se une a un grupo lleno | `grupos.controller.js` + `CHECK` + transacción | 409 |
 | RN-11 | Nadie está dos veces en el mismo grupo | Llave primaria compuesta | 409 |
@@ -533,22 +538,35 @@ seguridad-escolar/
 │   ├── models/               # SQL por entidad
 │   ├── controllers/          # Reglas de negocio
 │   └── routes/               # URL → controlador
-└── public/                   # Vista
-    ├── index.html            # Login
-    ├── registro.html
-    ├── inicio.html           # Menú y botón de alerta
-    ├── reportar.html
-    ├── mapa.html
-    ├── grupos.html
-    ├── perfil.html           # Contactos de confianza
-    ├── moderador.html
-    ├── css/estilos.css       # Mobile first
-    └── js/
-        ├── config.js         # Dirección de la API (local o Railway)
-        ├── api.js            # fetch con token, un solo lugar
-        ├── sesion.js         # Guardar/leer sesión y proteger páginas
-        └── *.js              # Un script por pantalla
+└── client/                   # Vista: React + TypeScript + Vite
+    ├── index.html            # Única página HTML: React se monta en <div id="root">
+    ├── vite.config.ts        # Proxy /api → Express en desarrollo
+    ├── vercel.json           # Toda ruta → index.html (React Router decide)
+    └── src/
+        ├── main.tsx          # Punto de entrada
+        ├── App.tsx           # Rutas: qué página va en cada dirección
+        ├── estilos.css       # Mobile first
+        ├── lib/
+        │   ├── config.ts     # Dirección de la API (VITE_API_URL) y coordenadas del plantel
+        │   ├── api.ts        # fetch con token, un solo lugar
+        │   ├── sesion.ts     # Guardar/leer sesión en localStorage
+        │   ├── tipos.ts      # Tipos de los datos que devuelve la API
+        │   └── ubicacion.ts  # GPS con límite de 4 s
+        ├── componentes/      # Piezas reutilizables: Encabezado, Mensaje, MapaBase,
+        │                     # BotonAlerta y RutaPrivada (protege páginas por sesión/rol)
+        └── paginas/          # Una por pantalla: Login, Registro, Inicio, Reportar,
+                              # Mapa, Grupos, Perfil, Moderador
 ```
+
+### Scripts
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | API Express con recarga automática (puerto 3000) |
+| `npm run client:install` | Instala las dependencias de `client/` |
+| `npm run client:dev` | Vista React con Vite (puerto 5173, reenvía `/api` a 3000) |
+| `npm run build` | Revisa tipos (`tsc`) y compila la vista a `client/dist` |
+| `npm start` | API; si existe `client/dist`, también sirve la vista compilada |
 
 ### Variables de entorno
 
@@ -567,7 +585,7 @@ seguridad-escolar/
 
 ## Despliegue
 
-En local, Express sirve las páginas **y** la API desde el mismo lugar (`http://localhost:3000`). En producción se separan: la **vista** vive en Vercel y la **API con la base de datos** vive en Railway.
+En local, Vite sirve la vista y le pasa las llamadas `/api` a Express (o, tras `npm run build`, Express sirve ambas desde `http://localhost:3000`). En producción se separan: la **vista compilada** vive en Vercel y la **API con la base de datos** vive en Railway.
 
 ### Qué vive en cada plataforma
 
@@ -577,7 +595,7 @@ flowchart LR
     U["Celular o PC<br/>del alumno"]
 
     subgraph Vercel["Vercel (sitio estático)"]
-        P["public/<br/>*.html, css/, js/"]
+        P["client/dist<br/>index.html + assets/"]
     end
 
     subgraph Railway["Railway"]
@@ -593,22 +611,26 @@ flowchart LR
 
 | Plataforma | Qué publica | Cómo se configura |
 | --- | --- | --- |
-| **Vercel** | Solo la carpeta `public/` (HTML, CSS, JS). No ejecuta Node | `public/js/config.js` detecta `.vercel.app` y usa la URL de Railway |
+| **Vercel** | La vista compilada. *Root Directory*: `client`, *Framework*: Vite (compila con `npm run build`, publica `dist/`). No ejecuta Node en tiempo de uso | Variable `VITE_API_URL` con la URL de Railway |
 | **Railway** | La API (`server.js`, `src/`) y la base de datos PostgreSQL | Variables de entorno del servicio; arranca con `npm start` |
 
-El único punto que une ambas partes es `API_URL` en `public/js/config.js`:
+El único punto que une ambas partes es `API_URL` en `client/src/lib/config.ts`:
 
-```js
-const EN_VERCEL = location.hostname.endsWith('.vercel.app');
-
-export const API_URL = EN_VERCEL
-  ? 'https://CAMBIAR-POR-SU-API.up.railway.app/api'   // dominio que da Railway
-  : '/api';                                          // local: mismo servidor
+```ts
+export const API_URL: string = import.meta.env.VITE_API_URL ?? '/api';
 ```
+
+Vite **reemplaza** `import.meta.env.VITE_API_URL` por su valor al compilar: el valor queda escrito dentro del JavaScript que se publica. Por eso solo las variables que empiezan con `VITE_` llegan al navegador, y nunca debe ir ahí un secreto.
+
+> `client/vercel.json` reenvía cualquier ruta (`/mapa`, `/grupos`...) a `index.html`. Sin él, recargar la página en `/mapa` da 404, porque en Vercel no existe un archivo `mapa.html`: la ruta la resuelve React Router.
 
 ### Variables de entorno en producción
 
-Se capturan en el panel de **Railway** (servicio de la API). Vercel no necesita variables: solo sirve archivos estáticos.
+La API se configura en el panel de **Railway**. La vista solo necesita una variable en **Vercel**:
+
+| Variable | Dónde | Valor | Nota |
+| --- | --- | --- | --- |
+| `VITE_API_URL` | Vercel | `https://<su-api>.up.railway.app/api` | Pública: queda escrita en el JS compilado. Si se cambia, hay que redesplegar |
 
 | Variable | Dónde | Valor | Nota |
 | --- | --- | --- | --- |
@@ -705,7 +727,7 @@ flowchart LR
 
 | Paso | Qué hacer | Archivos | Concepto clave | Cómo comprobarlo |
 | --- | --- | --- | --- | --- |
-| 10 | Servidor mínimo: `express.json()`, `express.static('public')`, `cors` y `GET /api/salud` | `server.js` | Middleware, ruta | http://localhost:3000/api/salud → `{ ok: true }` |
+| 10 | Servidor mínimo: `express.json()`, `cors` y `GET /api/salud` | `server.js` | Middleware, ruta | http://localhost:3000/api/salud → `{ ok: true }` |
 | 11 | Middleware de errores al final (409 por `23505`, 400 por JSON inválido, 500 genérico) | `server.js` | Manejo centralizado de errores | Enviar JSON mal escrito → 400 |
 
 ### Fase 4. Usuarios y seguridad (Base)
@@ -723,10 +745,10 @@ flowchart LR
 
 | Paso | Qué hacer | Archivos | Concepto clave | Cómo comprobarlo |
 | --- | --- | --- | --- | --- |
-| 18 | Estilos *mobile first* | `public/css/estilos.css` | Responsive, variables CSS | Se ve bien en modo celular de DevTools |
-| 19 | Dirección de la API, sesión en `localStorage` y función única `api()` con el token | `public/js/config.js`, `sesion.js`, `api.js` | `fetch`, módulos ES | — |
-| 20 | Login, registro y menú de inicio con "Hola, nombre" y cerrar sesión | `index.html`, `registro.html`, `inicio.html` | Formularios, eventos, `FormData` | Registro → inicio sin volver a escribir datos |
-| 21 | Perfil con datos del usuario y contactos | `perfil.html`, `public/js/perfil.js` | DOM seguro con `textContent` | Agregar y eliminar contactos |
+| 18 | Crear la vista con `npm create vite@latest client -- --template react-ts` y los estilos *mobile first* | `client/`, `client/src/estilos.css` | Vite, responsive, variables CSS | Se ve bien en modo celular de DevTools |
+| 19 | Dirección de la API, sesión en `localStorage`, función única `api<T>()` con el token y tipos de la API | `client/src/lib/config.ts`, `sesion.ts`, `api.ts`, `tipos.ts`, `client/vite.config.ts` | `fetch`, genéricos de TypeScript, proxy | — |
+| 20 | Rutas con React Router y `RutaPrivada`; login, registro y menú de inicio con "Hola, nombre" y cerrar sesión | `App.tsx`, `componentes/RutaPrivada.tsx`, `paginas/Login.tsx`, `Registro.tsx`, `Inicio.tsx` | SPA, `onSubmit`, `FormData` | Registro → inicio sin volver a escribir datos |
+| 21 | Perfil con datos del usuario y contactos | `paginas/Perfil.tsx` | `useState`, `useEffect`, React escapa el texto | Agregar y eliminar contactos |
 
 ### Fase 6. Módulo 1: Reportes y mapa
 
@@ -734,9 +756,9 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | 22 | Modelo de reportes: crear, aprobados con filtros, pendientes, cambiar estado | `src/models/reporte.model.js` | Filtros con parámetros (anti inyección SQL) | — |
 | 23 | Controlador (RN-04 a RN-07) y rutas con `soloRol('moderador')` | `reportes.controller.js`, `reportes.routes.js` | Reglas de negocio, privacidad | Alumno en `/pendientes` → 403 |
-| 24 | Formulario con ubicación por GPS o tocando el mapa | `reportar.html`, `public/js/reportar.js` | Leaflet, Geolocation API | El reporte queda `pendiente` |
-| 25 | Mapa con zonas aprobadas y filtros por tipo y horario | `mapa.html`, `public/js/mapa.js` | Capas, círculos de 100 m | Aparece tras aprobar |
-| 26 | Panel del moderador: sección de reportes pendientes | `moderador.html`, `public/js/moderador.js` | Roles en la vista | Aprobar/Rechazar los quita de la lista |
+| 24 | Formulario con ubicación por GPS o tocando el mapa | `paginas/Reportar.tsx`, `componentes/MapaBase.tsx` | react-leaflet, Geolocation API | El reporte queda `pendiente` |
+| 25 | Mapa con zonas aprobadas y filtros por tipo y horario | `paginas/Mapa.tsx` | Estado controlado, círculos de 100 m | Aparece tras aprobar |
+| 26 | Panel del moderador: sección de reportes pendientes | `paginas/Moderador.tsx` | Roles en la vista | Aprobar/Rechazar los quita de la lista |
 
 ### Fase 7. Módulo 2: Botón de alerta
 
@@ -744,8 +766,8 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | 27 | Leer y cambiar el teléfono de la policía (RN-09) | `config.controller.js`, `config.routes.js` | Configuración en BD | Alumno con `PUT` → 403 |
 | 28 | Modelo, controlador y rutas de alertas (crear, de hoy, atender) | `alerta.model.js`, `alertas.controller.js`, `alertas.routes.js` | `JOIN`, fechas | `POST /api/alertas` → 201 |
-| 29 | Botón "mantener 2 s" con barra de progreso, ubicación y `tel:`; aviso por WhatsApp | `public/js/alerta.js`, `inicio.html` | Temporizadores, eventos de puntero | Soltar antes de 2 s cancela |
-| 30 | Panel del moderador: alertas en mapa, atender y cambiar teléfono | `moderador.html`, `public/js/moderador.js` | Refresco periódico | La alerta aparece y se marca atendida |
+| 29 | Botón "mantener 2 s" con barra de progreso, ubicación y `tel:`; aviso por WhatsApp | `componentes/BotonAlerta.tsx`, `lib/ubicacion.ts` | `useRef` para el temporizador, eventos de puntero | Soltar antes de 2 s cancela |
+| 30 | Panel del moderador: alertas en mapa, atender y cambiar teléfono | `paginas/Moderador.tsx` | `setInterval` con limpieza en `useEffect` | La alerta aparece y se marca atendida |
 
 ### Fase 8. Módulo 3: Caminemos juntos
 
@@ -753,7 +775,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | 31 | Modelo de grupos: puntos, grupos de hoy con integrantes, crear y unirse con **transacción** | `src/models/grupo.model.js` | `BEGIN/COMMIT/ROLLBACK`, `FOR UPDATE` | — |
 | 32 | Controlador (RN-10 a RN-14) y rutas, incluido `/api/puntos` | `grupos.controller.js`, `grupos.routes.js`, `server.js` | Validación de enteros | Unirse a un grupo lleno → 409 |
-| 33 | Pantalla para listar, crear, unirse y salir | `grupos.html`, `public/js/grupos.js` | Render condicional | El contador `n/cupo` se actualiza |
+| 33 | Pantalla para listar, crear, unirse y salir | `paginas/Grupos.tsx` | Render condicional | El contador `n/cupo` se actualiza |
 
 ### Fase 9. Despliegue
 
@@ -761,7 +783,7 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | 34 | Subir el repositorio a GitHub | — | Control de versiones | El repo no contiene `.env` |
 | 35 | API y PostgreSQL en Railway; variables de entorno; `npm run db:init` | Variables en Railway | PaaS, variables en producción | `https://<api>.up.railway.app/api/salud` responde |
-| 36 | Poner la URL de Railway en `config.js` y publicar `public/` en Vercel | `public/js/config.js` | Frontend y backend separados | La app abre en un celular |
+| 36 | Publicar `client/` en Vercel con `VITE_API_URL` = URL de Railway | `client/vercel.json`, variable en Vercel | Frontend y backend separados | La app abre en un celular |
 | 37 | Copiar la URL de Vercel a `FRONTEND_URL` en Railway | Variables en Railway | CORS | Sin errores de CORS en DevTools |
 
 ---
@@ -822,8 +844,8 @@ sequenceDiagram
 | Dónde | Qué hace |
 | --- | --- |
 | `auth.controller.js` → `login` | Firma el token con `{ id, rol, nombre }` y caduca en `8h` (una jornada) |
-| `public/js/sesion.js` | Lo guarda en `localStorage` |
-| `public/js/api.js` | Lo manda en cada petición: `Authorization: Bearer <token>` |
+| `client/src/lib/sesion.ts` | Lo guarda en `localStorage` |
+| `client/src/lib/api.ts` | Lo manda en cada petición: `Authorization: Bearer <token>` |
 | `src/middlewares/auth.js` → `verificarToken` | Lo verifica y llena `req.usuario` |
 
 > El JWT está **firmado, no cifrado**: cualquiera puede leer su carga pegándolo en jwt.io. Por eso solo lleva `id`, `rol` y `nombre`, nunca contraseñas ni datos sensibles.
@@ -841,7 +863,7 @@ El rol sale de `req.usuario.rol`, que viene **del token firmado**, no de algo qu
 | `GET /api/alertas`, `PATCH /api/alertas/:id` | `src/routes/alertas.routes.js` |
 | `PUT /api/config/policia` | `src/routes/config.routes.js` |
 
-> `protegerPagina('moderador')` en `public/js/sesion.js` solo redirige para que la vista sea cómoda. **No protege nada**: cualquiera puede llamar a la API con Postman. La protección real es `soloRol` en el servidor. Ver también [Usuarios y roles](#usuarios-y-roles).
+> `<RutaPrivada rol="moderador" />` en `client/src/componentes/RutaPrivada.tsx` solo redirige para que la vista sea cómoda. **No protege nada**: cualquiera puede llamar a la API con Postman. La protección real es `soloRol` en el servidor. Ver también [Usuarios y roles](#usuarios-y-roles).
 
 ### Secretos en variables de entorno
 
