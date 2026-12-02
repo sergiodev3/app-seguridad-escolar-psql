@@ -1,7 +1,7 @@
 // server.js — punto de entrada
 import express from 'express';
 import cors from 'cors';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import YAML from 'yaml';
 import swaggerUi from 'swagger-ui-express';
 import pool from './src/db/conexion.js';
@@ -21,7 +21,6 @@ const origenes = (process.env.FRONTEND_URL ?? 'http://localhost:3000').split(','
 app.use(cors({ origin: origenes }));
 
 app.use(express.json());                 // middleware: convierte el cuerpo JSON en req.body
-app.use(express.static('public'));       // en local, Express también sirve la VISTA
 
 // Salud: confirma que el servidor Y la base de datos responden (útil al desplegar)
 app.get('/api/salud', async (req, res) => {
@@ -40,6 +39,14 @@ app.use('/api/grupos', gruposRoutes);
 // Swagger: documentación interactiva en /api-docs
 const openapi = YAML.parse(readFileSync('./docs/openapi.yaml', 'utf8'));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapi));
+
+// VISTA: si existe la app React ya compilada (npm run build), Express también la sirve.
+// Cualquier ruta que no sea /api devuelve index.html y React Router decide qué página mostrar.
+const VISTA = 'client/dist';
+if (existsSync(VISTA)) {
+  app.use(express.static(VISTA));
+  app.get(/^\/(?!api).*/, (req, res) => res.sendFile('index.html', { root: VISTA }));
+}
 
 // Middleware de errores: va AL FINAL y recibe 4 parámetros.
 // Express 5 manda aquí los errores de los controladores async automáticamente
