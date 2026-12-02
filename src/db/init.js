@@ -7,9 +7,10 @@ import pool from './conexion.js';
 // La contraseña del moderador NUNCA va escrita en el código (el repositorio es público):
 // viene de la variable MODERADOR_PASSWORD. Se revisa ANTES de tocar la base, para no dejarla a medias.
 const passwordModerador = process.env.MODERADOR_PASSWORD;
-if (!passwordModerador || passwordModerador.length < 8) {
+const EJEMPLO = 'cambia-esta-contraseña';   // el valor de .env.example es público: nunca sirve
+if (!passwordModerador || passwordModerador.length < 8 || passwordModerador === EJEMPLO) {
   console.error(
-    'Falta MODERADOR_PASSWORD (mínimo 8 caracteres).\n' +
+    'Falta MODERADOR_PASSWORD (mínimo 8 caracteres y distinta al ejemplo de .env.example).\n' +
     '  En local: agrégala a tu archivo .env\n' +
     '  En Railway: agrégala en las variables del servicio de la API\n' +
     'No se hizo ningún cambio en la base de datos.'
