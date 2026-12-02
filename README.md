@@ -583,6 +583,27 @@ cd client
 npx shadcn@latest add dialog     # queda en src/componentes/ui/dialog.tsx
 ```
 
+### Instalar en el celular (PWA)
+
+La vista es una **PWA** (*Progressive Web App*): se instala desde el navegador y se abre como una app, con su ícono y sin la barra del navegador. No pasa por Play Store ni App Store.
+
+| Celular | Cómo se instala |
+| --- | --- |
+| Android (Chrome) | Aparece el aviso **"Instala Seguridad Escolar"** con el botón **Instalar app** (también en el menú ⋮ → *Instalar app*) |
+| iPhone / iPad (Safari) | **Compartir** → **Agregar a inicio**. Apple no permite un botón propio: la app muestra esos pasos |
+
+Requisitos: debe abrirse por **HTTPS** (Vercel ya lo da; en la computadora `localhost` también cuenta) y desde la **versión compilada**. En `npm run client:dev` el *service worker* está apagado a propósito, para que no guarde versiones viejas mientras se programa.
+
+| Pieza | Archivo | Para qué |
+| --- | --- | --- |
+| Manifiesto | `client/vite.config.ts` → `VitePWA({ manifest })` | Nombre, ícono, colores y que abra en `/inicio` sin barra del navegador |
+| *Service worker* | lo genera `vite-plugin-pwa` (`dist/sw.js`) | Guarda los archivos de la app para que abra rápido. **Nunca** guarda `/api`: los datos siempre se piden al servidor |
+| Íconos | `client/public/logo.svg` → `npm run iconos` | Genera los PNG para Android (incluido *maskable*) e iOS |
+| Aviso de instalación | `componentes/InstalarApp.tsx`, `lib/instalacion.ts` | Botón en Android (evento `beforeinstallprompt`) o pasos en iOS; se oculta si ya está instalada |
+| Zonas seguras | clases `env(safe-area-inset-*)` | En iPhone, el encabezado no queda bajo la hora ni el menú sobre la barra de inicio |
+
+Si cambia el logo: editar `client/public/logo.svg`, correr `cd client && npm run iconos` y subir los PNG generados.
+
 ### Scripts
 
 | Comando | Qué hace |

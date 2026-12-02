@@ -6,6 +6,7 @@ import { api, textoDeError } from '@/lib/api';
 import { guardarSesion } from '@/lib/sesion';
 import type { Sesion } from '@/lib/tipos';
 import { PlantillaAcceso } from '@/componentes/PlantillaAcceso';
+import { InstalarApp } from '@/componentes/InstalarApp';
 import { Campo } from '@/componentes/Campo';
 import { Alert, AlertDescription } from '@/componentes/ui/alert';
 import { Button } from '@/componentes/ui/button';
@@ -61,6 +62,7 @@ export function Login() {
           ¿No tienes cuenta?&nbsp;<Link to="/registro" className="font-semibold text-primary hover:underline">Regístrate</Link>
         </CardFooter>
       </Card>
+      <InstalarApp className="mt-4" />
     </PlantillaAcceso>
   );
 }

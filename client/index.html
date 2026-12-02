@@ -2,8 +2,25 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: en iPhone la app usa toda la pantalla (las zonas seguras se respetan en CSS) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Seguridad Escolar</title>
+    <meta name="description" content="Reporta incidentes, pide ayuda y camina acompañado a la escuela." />
+
+    <!-- Íconos -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+
+    <!-- Color de la barra del navegador / del sistema en Android -->
+    <meta name="theme-color" content="#16225a" />
+
+    <!-- iOS (Safari → Compartir → Agregar a inicio): abrir como app, sin barra de Safari.
+         black-translucent: el encabezado azul se ve también detrás de la hora y la batería -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Seguridad" />
   </head>
   <body>
     <div id="root"></div>

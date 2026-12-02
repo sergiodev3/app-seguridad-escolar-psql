@@ -5,6 +5,7 @@ import { leerUsuario } from '@/lib/sesion';
 import { saludo } from '@/lib/formato';
 import { cn } from '@/lib/utils';
 import { BotonAlerta } from '@/componentes/BotonAlerta';
+import { InstalarApp } from '@/componentes/InstalarApp';
 import { Card } from '@/componentes/ui/card';
 
 interface Acceso {
@@ -35,6 +36,9 @@ export function Inicio() {
         <p className="text-sm font-semibold text-muted-foreground">{saludo()},</p>
         <h1 className="text-3xl font-extrabold tracking-tight">{nombreCorto} 👋</h1>
       </section>
+
+      {/* Solo aparece si se puede instalar y aún no está instalada */}
+      <InstalarApp className="-mt-4 md:col-span-2" />
 
       <Card className="items-center gap-2 bg-gradient-to-b from-card to-red-50/60 py-8">
         <p className="text-sm font-bold tracking-[0.14em] text-emergencia uppercase">¿Estás en peligro?</p>

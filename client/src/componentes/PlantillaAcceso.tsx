@@ -12,7 +12,8 @@ const PUNTOS = [
 export function PlantillaAcceso({ children }: { children: ReactNode }) {
   return (
     <div className="fondo-marca min-h-svh text-white">
-      <div className="textura-puntos min-h-svh">
+      {/* Instalada en iPhone, deja libre la zona de la hora y de la barra de inicio */}
+      <div className="textura-puntos min-h-svh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto grid min-h-svh max-w-5xl items-center gap-10 px-5 py-10 md:grid-cols-[1fr_minmax(0,420px)] md:gap-16">
           <section className="space-y-6">
             <Logo />
