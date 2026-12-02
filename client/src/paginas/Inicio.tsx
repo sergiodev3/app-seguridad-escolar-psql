@@ -1,28 +1,75 @@
-// client/src/paginas/Inicio.tsx — pantalla principal: botón de alerta y menú
+// client/src/paginas/Inicio.tsx — pantalla principal: botón de alerta y accesos rápidos
 import { Link } from 'react-router-dom';
-import { cerrarSesion, leerUsuario } from '../lib/sesion';
-import { Encabezado } from '../componentes/Encabezado';
-import { BotonAlerta } from '../componentes/BotonAlerta';
+import { ChevronRight, Map, MessageSquareWarning, ShieldAlert, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { leerUsuario } from '@/lib/sesion';
+import { saludo } from '@/lib/formato';
+import { cn } from '@/lib/utils';
+import { BotonAlerta } from '@/componentes/BotonAlerta';
+import { InstalarApp } from '@/componentes/InstalarApp';
+import { Card } from '@/componentes/ui/card';
+
+interface Acceso {
+  a: string;
+  titulo: string;
+  texto: string;
+  icono: LucideIcon;
+  tono: string;                // colores del recuadro del ícono
+}
+
+const ACCESOS: Acceso[] = [
+  { a: '/reportar', titulo: 'Reportar incidente', texto: 'Avisa lo que viste, incluso de forma anónima', icono: MessageSquareWarning, tono: 'bg-orange-100 text-orange-700' },
+  { a: '/mapa', titulo: 'Mapa de zonas', texto: 'Mira dónde ha habido incidentes', icono: Map, tono: 'bg-sky-100 text-sky-700' },
+  { a: '/grupos', titulo: 'Caminemos juntos', texto: 'Únete a un grupo para llegar o salir', icono: Users, tono: 'bg-emerald-100 text-emerald-700' },
+  { a: '/perfil', titulo: 'Mis contactos', texto: 'A quién avisar en una emergencia', icono: UserRound, tono: 'bg-violet-100 text-violet-700' }
+];
 
 export function Inicio() {
   const usuario = leerUsuario()!;      // RutaPrivada ya garantizó que hay sesión
+  const nombreCorto = usuario.nombre.split(' ')[0];
+  const accesos: Acceso[] = usuario.rol === 'moderador'
+    ? [...ACCESOS, { a: '/moderador', titulo: 'Panel del moderador', texto: 'Alertas, reportes y configuración', icono: ShieldAlert, tono: 'bg-amber-100 text-amber-800' }]
+    : ACCESOS;
 
   return (
-    <>
-      <Encabezado titulo={`Hola, ${usuario.nombre}`}>
-        <button className="secundario" style={{ width: 'auto' }} onClick={cerrarSesion}>Salir</button>
-      </Encabezado>
-      <main>
+    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
+      <section className="space-y-2 md:col-span-2">
+        <p className="text-sm font-semibold text-muted-foreground">{saludo()},</p>
+        <h1 className="text-3xl font-extrabold tracking-tight">{nombreCorto} 👋</h1>
+      </section>
+
+      {/* Solo aparece si se puede instalar y aún no está instalada */}
+      <InstalarApp className="-mt-4 md:col-span-2" />
+
+      <Card className="items-center gap-2 bg-gradient-to-b from-card to-red-50/60 py-8">
+        <p className="text-sm font-bold tracking-[0.14em] text-emergencia uppercase">¿Estás en peligro?</p>
+        <p className="max-w-xs text-center text-sm text-muted-foreground">
+          Mantén presionado el botón. Si lo sueltas antes de 2 segundos, se cancela.
+        </p>
         <BotonAlerta />
-        <nav className="menu">
-          <Link to="/reportar">Reportar incidente</Link>
-          <Link to="/mapa">Mapa de zonas</Link>
-          <Link to="/grupos">Caminemos juntos</Link>
-          <Link to="/perfil">Mis contactos</Link>
-          {/* Solo mostramos el enlace; la protección real es soloRol('moderador') en el servidor */}
-          {usuario.rol === 'moderador' && <Link to="/moderador">Panel del moderador</Link>}
-        </nav>
-      </main>
-    </>
+      </Card>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-bold tracking-[0.14em] text-muted-foreground uppercase">Accesos rápidos</h2>
+        <ul className="grid gap-3">
+          {accesos.map(({ a, titulo, texto, icono: Icono, tono }) => (
+            <li key={a}>
+              <Link
+                to={a}
+                className="group flex items-center gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-marca/10 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+              >
+                <span className={cn('grid size-12 shrink-0 place-items-center rounded-xl', tono)}>
+                  <Icono className="size-6" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">{titulo}</span>
+                  <span className="block truncate text-sm text-muted-foreground">{texto}</span>
+                </span>
+                <ChevronRight className="size-5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }

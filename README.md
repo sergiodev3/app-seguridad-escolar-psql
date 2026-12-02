@@ -34,7 +34,7 @@ Es el proyecto de referencia de la materia de desarrollo de aplicaciones web: el
 
 | Dato | Valor |
 | --- | --- |
-| Moderador inicial | matrícula `moderador`, contraseña `moderador123` |
+| Moderador inicial | matrícula `moderador`, contraseña: el valor de `MODERADOR_PASSWORD` en `.env` |
 | Código de registro para alumnos | el valor de `CODIGO_REGISTRO` en `.env` (por defecto `CBT2026`) |
 | Documentación interactiva de la API | http://localhost:3000/api-docs (Swagger) |
 | Prueba de salud | http://localhost:3000/api/salud |
@@ -47,6 +47,7 @@ Es el proyecto de referencia de la materia de desarrollo de aplicaciones web: el
 | --- | --- | --- |
 | Vista | React 19 + TypeScript + [Vite](https://vite.dev/) | Componentes con tipos, recarga instantánea y compilación |
 | Navegación | React Router | Una ruta por pantalla dentro de una sola página (SPA) |
+| Diseño | [shadcn/ui](https://ui.shadcn.com/) + Tailwind CSS v4 + `lucide-react` | Componentes accesibles, tema propio e íconos |
 | Mapas | [Leaflet](https://leafletjs.com/) + `react-leaflet` + OpenStreetMap | Mapa de zonas, ubicación del reporte y alertas |
 | Servidor | Node.js 22 + Express 5 | API REST y archivos estáticos |
 | Base de datos | PostgreSQL + `pg` | Persistencia, llaves foráneas y transacciones |
@@ -290,7 +291,7 @@ erDiagram
 La columna `usuarios.rol` solo admite dos valores (`CHECK (rol IN ('alumno','moderador'))`):
 
 - **Alumno**: se crea desde la página `/registro` con el código del plantel (RN-01). Todo registro nace como `alumno`.
-- **Moderador**: no se registra desde la app; `src/db/init.js` crea la cuenta inicial (`moderador` / `moderador123`, cámbiala en producción).
+- **Moderador**: no se registra desde la app; `src/db/init.js` crea la cuenta inicial con matrícula `moderador` y la contraseña de `MODERADOR_PASSWORD`. Para cambiarla: cambiar la variable y volver a correr `npm run db:init`.
 
 El moderador también tiene sesión, así que puede usar todo lo que usa un alumno **más** sus funciones propias. Las rutas exclusivas están protegidas en el servidor con `soloRol('moderador')`, y la ruta `/moderador` con `<RutaPrivada rol="moderador" />`.
 
@@ -540,23 +541,68 @@ seguridad-escolar/
 │   └── routes/               # URL → controlador
 └── client/                   # Vista: React + TypeScript + Vite
     ├── index.html            # Única página HTML: React se monta en <div id="root">
-    ├── vite.config.ts        # Proxy /api → Express en desarrollo
+    ├── vite.config.ts        # Tailwind, alias @ → src y proxy /api → Express
+    ├── components.json       # Configuración de shadcn/ui (dónde copia los componentes)
     ├── vercel.json           # Toda ruta → index.html (React Router decide)
     └── src/
         ├── main.tsx          # Punto de entrada
-        ├── App.tsx           # Rutas: qué página va en cada dirección
-        ├── estilos.css       # Mobile first
+        ├── App.tsx           # Rutas y carga diferida (lazy) de cada pantalla
+        ├── estilos.css       # Tailwind + tema: colores, tipografía y radios de la app
         ├── lib/
         │   ├── config.ts     # Dirección de la API (VITE_API_URL) y coordenadas del plantel
         │   ├── api.ts        # fetch con token, un solo lugar
         │   ├── sesion.ts     # Guardar/leer sesión en localStorage
         │   ├── tipos.ts      # Tipos de los datos que devuelve la API
-        │   └── ubicacion.ts  # GPS con límite de 4 s
-        ├── componentes/      # Piezas reutilizables: Encabezado, Mensaje, MapaBase,
-        │                     # BotonAlerta y RutaPrivada (protege páginas por sesión/rol)
+        │   ├── formato.ts    # Etiquetas, colores por tipo, hora, iniciales
+        │   ├── ubicacion.ts  # GPS con límite de 4 s
+        │   └── utils.ts      # cn(): une clases de Tailwind sin conflictos
+        ├── componentes/
+        │   ├── ui/           # Componentes de shadcn/ui (Button, Card, Tabs...): código nuestro, editable
+        │   └── *.tsx         # Piezas de la app: PlantillaApp (encabezado + menú inferior),
+        │                     # PlantillaAcceso, BotonAlerta, MapaBase, OpcionesChip, RutaPrivada...
         └── paginas/          # Una por pantalla: Login, Registro, Inicio, Reportar,
                               # Mapa, Grupos, Perfil, Moderador
 ```
+
+### Diseño de la vista (shadcn/ui)
+
+[shadcn/ui](https://ui.shadcn.com/) **no se instala como librería**: su CLI copia el código de cada componente a `client/src/componentes/ui/`. Desde ese momento el archivo es del proyecto y se puede modificar; por ejemplo, a `button.tsx` se le agregó el tamaño `xl` (48 px de alto, cómodo para el dedo).
+
+| Pieza | Para qué |
+| --- | --- |
+| Tailwind CSS v4 | Estilos con clases (`bg-primary rounded-xl px-4`) |
+| Radix UI | Comportamiento accesible de diálogos, selects y pestañas (teclado, foco, lectores de pantalla) |
+| Variables CSS en `estilos.css` | El tema: cambiar `--primary` cambia el color de toda la app |
+| `lucide-react` | Íconos |
+| `sonner` | Avisos flotantes (*toasts*) en lugar de `alert()` |
+
+Agregar un componente nuevo:
+
+```bash
+cd client
+npx shadcn@latest add dialog     # queda en src/componentes/ui/dialog.tsx
+```
+
+### Instalar en el celular (PWA)
+
+La vista es una **PWA** (*Progressive Web App*): se instala desde el navegador y se abre como una app, con su ícono y sin la barra del navegador. No pasa por Play Store ni App Store.
+
+| Celular | Cómo se instala |
+| --- | --- |
+| Android (Chrome) | Aparece el aviso **"Instala Seguridad Escolar"** con el botón **Instalar app** (también en el menú ⋮ → *Instalar app*) |
+| iPhone / iPad (Safari) | **Compartir** → **Agregar a inicio**. Apple no permite un botón propio: la app muestra esos pasos |
+
+Requisitos: debe abrirse por **HTTPS** (Vercel ya lo da; en la computadora `localhost` también cuenta) y desde la **versión compilada**. En `npm run client:dev` el *service worker* está apagado a propósito, para que no guarde versiones viejas mientras se programa.
+
+| Pieza | Archivo | Para qué |
+| --- | --- | --- |
+| Manifiesto | `client/vite.config.ts` → `VitePWA({ manifest })` | Nombre, ícono, colores y que abra en `/inicio` sin barra del navegador |
+| *Service worker* | lo genera `vite-plugin-pwa` (`dist/sw.js`) | Guarda los archivos de la app para que abra rápido. **Nunca** guarda `/api`: los datos siempre se piden al servidor |
+| Íconos | `client/public/logo.svg` → `npm run iconos` | Genera los PNG para Android (incluido *maskable*) e iOS |
+| Aviso de instalación | `componentes/InstalarApp.tsx`, `lib/instalacion.ts` | Botón en Android (evento `beforeinstallprompt`) o pasos en iOS; se oculta si ya está instalada |
+| Zonas seguras | clases `env(safe-area-inset-*)` | En iPhone, el encabezado no queda bajo la hora ni el menú sobre la barra de inicio |
+
+Si cambia el logo: editar `client/public/logo.svg`, correr `cd client && npm run iconos` y subir los PNG generados.
 
 ### Scripts
 
@@ -576,6 +622,7 @@ seguridad-escolar/
 | `DATABASE_URL` | `postgresql://postgres:clave@localhost:5432/seguridad_escolar` | Conexión a PostgreSQL |
 | `JWT_SECRETO` | una frase larga | Firma de los tokens |
 | `CODIGO_REGISTRO` | `CBT2026` | Código que piden para registrarse |
+| `MODERADOR_PASSWORD` | una contraseña de 8+ caracteres | Contraseña del moderador; `db:init` se niega a correr sin ella |
 | `TELEFONO_POLICIA` | `8100000000` | Número inicial del botón de alerta |
 | `FRONTEND_URL` | `http://localhost:3000` | Orígenes permitidos por CORS (separados por coma) |
 
@@ -637,6 +684,7 @@ La API se configura en el panel de **Railway**. La vista solo necesita una varia
 | `DATABASE_URL` | Railway | La que genera el servicio PostgreSQL de Railway | Secreta. Se enlaza desde el servicio de la base de datos |
 | `JWT_SECRETO` | Railway | Frase larga y aleatoria, distinta a la de local | Secreta. Si se filtra, cualquiera puede fabricar tokens |
 | `CODIGO_REGISTRO` | Railway | Código que el docente da al grupo | Semisecreta: solo la conoce el grupo |
+| `MODERADOR_PASSWORD` | Railway | Contraseña larga, distinta a la de local | Secreta. Quien la tenga ve nombres de alumnos y ubicaciones de alertas |
 | `TELEFONO_POLICIA` | Railway | Número del botón de alerta | Valor inicial; el moderador lo cambia desde la app |
 | `FRONTEND_URL` | Railway | `https://<su-app>.vercel.app` | Orígenes permitidos por CORS, separados por coma |
 | `PORT` | Railway (automática) | La asigna Railway | No se captura. `server.js` la lee antes que `PUERTO` |
@@ -745,7 +793,7 @@ flowchart LR
 
 | Paso | Qué hacer | Archivos | Concepto clave | Cómo comprobarlo |
 | --- | --- | --- | --- | --- |
-| 18 | Crear la vista con `npm create vite@latest client -- --template react-ts` y los estilos *mobile first* | `client/`, `client/src/estilos.css` | Vite, responsive, variables CSS | Se ve bien en modo celular de DevTools |
+| 18 | Crear la vista con `npm create vite@latest client -- --template react-ts`; instalar Tailwind, `npx shadcn@latest init` y definir el tema | `client/`, `client/src/estilos.css`, `components.json` | Vite, Tailwind, variables CSS, *mobile first* | Se ve bien en modo celular de DevTools |
 | 19 | Dirección de la API, sesión en `localStorage`, función única `api<T>()` con el token y tipos de la API | `client/src/lib/config.ts`, `sesion.ts`, `api.ts`, `tipos.ts`, `client/vite.config.ts` | `fetch`, genéricos de TypeScript, proxy | — |
 | 20 | Rutas con React Router y `RutaPrivada`; login, registro y menú de inicio con "Hola, nombre" y cerrar sesión | `App.tsx`, `componentes/RutaPrivada.tsx`, `paginas/Login.tsx`, `Registro.tsx`, `Inicio.tsx` | SPA, `onSubmit`, `FormData` | Registro → inicio sin volver a escribir datos |
 | 21 | Perfil con datos del usuario y contactos | `paginas/Perfil.tsx` | `useState`, `useEffect`, React escapa el texto | Agregar y eliminar contactos |
@@ -876,7 +924,7 @@ El rol sale de `req.usuario.rol`, que viene **del token firmado**, no de algo qu
 | Los secretos no están en el código | `process.env.JWT_SECRETO`, `process.env.DATABASE_URL` |
 | `.env` nunca se sube | Está en `.gitignore`; solo se sube `.env.example` con valores de ejemplo |
 | Local y producción usan secretos distintos | `.env` en la PC; variables en el panel de Railway |
-| Las cuentas iniciales se cambian | La cuenta `moderador` / `moderador123` de `init.js` se cambia en producción |
+| Ninguna contraseña en el código | La del moderador viene de `MODERADOR_PASSWORD`; `init.js` no corre sin ella |
 
 > Si un secreto llega a subirse a GitHub, borrarlo en un commit nuevo **no basta**: queda en el historial. Hay que cambiarlo (rotarlo) de inmediato.
 

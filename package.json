@@ -18,5 +18,8 @@
     "swagger-ui-express": "^5.0.1",
     "yaml": "^2.9.1"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  }
 }

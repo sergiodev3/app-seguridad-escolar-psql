@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícono fuente de la app (escudo de Seguridad Escolar). Los PNG de la PWA se generan
+       a partir de este archivo con: npm run iconos -->
+  <defs>
+    <radialGradient id="fondo" cx="85%" cy="10%" r="110%">
+      <stop offset="0" stop-color="#3552b8"/>
+      <stop offset="0.55" stop-color="#1e2f73"/>
+      <stop offset="1" stop-color="#16225a"/>
+    </radialGradient>
+  </defs>
+  <!-- Fondo a sangre (sin esquinas redondeadas): Android e iOS recortan la forma por su cuenta -->
+  <rect width="512" height="512" fill="url(#fondo)"/>
+  <g transform="translate(88 92) scale(14)">
+    <!-- Escudo (trazo de lucide "shield-check") -->
+    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" fill="#f5b72a"/>
+    <path d="m9 12 2 2 4-4" fill="none" stroke="#16225a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
