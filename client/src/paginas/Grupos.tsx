@@ -150,7 +150,11 @@ export function Grupos() {
             <form onSubmit={crear} className="grid gap-4">
               <Campo id="puntoId" etiqueta="Punto de encuentro">
                 <Select value={puntoId} onValueChange={setPuntoId}>
-                  <SelectTrigger id="puntoId" className="h-11 w-full">
+                  {/* El texto elegido se corta con "…" si no cabe; completo se lee al abrir la lista */}
+                  <SelectTrigger
+                    id="puntoId"
+                    className="h-11 w-full min-w-0 *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate"
+                  >
                     <SelectValue placeholder="Elige un punto" />
                   </SelectTrigger>
                   <SelectContent className="z-[1200]">

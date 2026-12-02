@@ -11,7 +11,9 @@ interface Props {
 
 export function Campo({ id, etiqueta, ayuda, children }: Props) {
   return (
-    <div className="grid gap-2">
+    // min-w-0: en un grid, un hijo no se encoge por debajo de su contenido (min-width: auto).
+    // Sin esto, un texto largo que no se parte (ej. un select) ensancha toda la columna del formulario.
+    <div className="grid min-w-0 gap-2">
       <Label htmlFor={id} className="text-sm font-semibold">{etiqueta}</Label>
       {children}
       {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
