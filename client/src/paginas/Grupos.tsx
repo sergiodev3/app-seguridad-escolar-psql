@@ -9,6 +9,7 @@ import type { Grupo, PuntoEncuentro } from '@/lib/tipos';
 import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
 import { EstadoVacio } from '@/componentes/EstadoVacio';
 import { Campo } from '@/componentes/Campo';
+import { MapaPuntos } from '@/componentes/MapaPuntos';
 import { OpcionesChip } from '@/componentes/OpcionesChip';
 import { Avatar, AvatarFallback, AvatarGroup } from '@/componentes/ui/avatar';
 import { Badge } from '@/componentes/ui/badge';
@@ -148,7 +149,9 @@ export function Grupos() {
           </CardHeader>
           <CardContent>
             <form onSubmit={crear} className="grid gap-4">
-              <Campo id="puntoId" etiqueta="Punto de encuentro">
+              <Campo id="puntoId" etiqueta="Punto de encuentro" ayuda="Toca un pin en el mapa o elígelo de la lista.">
+                {/* Mapa y lista comparten el mismo estado (puntoId): elegir en uno actualiza el otro */}
+                <MapaPuntos puntos={puntos} elegido={puntoId} alElegir={setPuntoId} />
                 <Select value={puntoId} onValueChange={setPuntoId}>
                   {/* El texto elegido se corta con "…" si no cabe; completo se lee al abrir la lista */}
                   <SelectTrigger

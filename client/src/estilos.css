@@ -177,6 +177,44 @@
   pointer-events: none;
 }
 
+/* Puntos de encuentro: crecen al pasar el cursor; el elegido queda más grande y con onda ámbar */
+.pin-punto svg {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pin-punto:hover svg,
+.pin-punto:focus-visible svg {
+  transform: scale(1.12);
+}
+.pin-elegido {
+  z-index: 1000 !important;              /* encima de los demás pines */
+}
+.pin-elegido svg {
+  transform: scale(1.22);
+  animation: caer-pin 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pin-elegido::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 47px;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 9999px;
+  border: 3px solid #d97706;
+  animation: onda-pin 1.8s ease-out infinite;
+  pointer-events: none;
+}
+/* Etiqueta con el nombre del punto elegido */
+.etiqueta-punto {
+  font-family: inherit;
+  font-weight: 700;
+  border-radius: 9999px;
+  padding: 2px 10px;
+  border: none;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+}
+
 @keyframes caer-pin {
   0% { transform: translateY(-24px) scale(0.8); opacity: 0; }
   100% { transform: none; opacity: 1; }
@@ -188,7 +226,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pin-reporte svg,
-  .pin-reporte::after {
+  .pin-reporte::after,
+  .pin-elegido svg,
+  .pin-elegido::after {
     animation: none;
   }
 }

@@ -47,7 +47,7 @@ export function Mapa() {
       </Card>
 
       <MapaBase zoom={16} className="h-[60svh]">
-        <Marker position={PLANTEL} icon={pinPlantel}><Popup>Plantel</Popup></Marker>
+        <Marker position={PLANTEL} icon={pinPlantel} title="Plantel" alt="Plantel"><Popup>Plantel</Popup></Marker>
         {reportes?.map((r) => (
           <Circle
             key={r.id}

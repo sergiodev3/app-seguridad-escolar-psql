@@ -125,7 +125,7 @@ export function Reportar() {
                 <AlTocarMapa alTocar={setUbicacion} />
                 <VolarA destino={destinoGps} />
                 {/* Referencia para orientarse: dónde está la escuela */}
-                <Marker position={PLANTEL} icon={pinPlantel} interactive={false} />
+                <Marker position={PLANTEL} icon={pinPlantel} interactive={false} keyboard={false} title="Plantel" zIndexOffset={-100} />
                 {ubicacion && (
                   <Marker
                     position={[ubicacion.lat, ubicacion.lng]}
