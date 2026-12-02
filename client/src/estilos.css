@@ -1,31 +1,143 @@
-/* client/src/estilos.css — mobile first: primero el celular, luego pantallas grandes */
-:root {
-  --primario: #1f4e79;
-  --peligro: #c62828;
-  --fondo: #f5f6f8;
-  --texto: #1d1d1f;
-  --borde: #d0d4da;
-}
-* { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, sans-serif; background: var(--fondo); color: var(--texto); }
-header { background: var(--primario); color: #fff; padding: 1rem; display: flex; justify-content: space-between; align-items: center; }
-header h1 { font-size: 1.1rem; margin: 0; }
-main { padding: 1rem; max-width: 640px; margin: 0 auto; }
-form { display: flex; flex-direction: column; gap: .75rem; }
-label { font-weight: 600; }
-input, select, textarea, button { font: inherit; padding: .75rem; border-radius: 8px; border: 1px solid var(--borde); width: 100%; }
-button { background: var(--primario); color: #fff; border: none; min-height: 48px; cursor: pointer; }
-button.secundario { background: #fff; color: var(--primario); border: 1px solid var(--primario); }
-.mensaje { padding: .75rem; border-radius: 8px; background: #e8f0fe; }
-.mensaje.error { background: #fdecea; color: var(--peligro); }
-.menu { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; }
-.menu a { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 1rem; text-align: center; color: var(--texto); text-decoration: none; font-weight: 600; }
-#boton-alerta { position: relative; overflow: hidden; background: var(--peligro); font-size: 1.25rem; font-weight: 700; min-height: 120px; border-radius: 16px; user-select: none; touch-action: none; }
-#boton-alerta .progreso { position: absolute; left: 0; bottom: 0; height: 8px; width: 0; background: #fff; }
-#mapa { height: 60vh; border-radius: 12px; }
-.tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 1rem; margin-bottom: .75rem; }
-.oculto { display: none; }
+/* client/src/estilos.css — Tailwind + tema de shadcn/ui con la identidad de la app.
+   Los componentes usan clases como bg-primary o text-muted-foreground: aquí se decide
+   qué color es cada una. Cambiar un token cambia toda la app. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/plus-jakarta-sans";
 
-@media (min-width: 768px) {
-  .menu { grid-template-columns: repeat(4, 1fr); }
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Tokens propios de la app */
+  --color-marca: var(--marca);            /* azul profundo del encabezado */
+  --color-marca-2: var(--marca-2);        /* azul brillante para degradados */
+  --color-ambar: var(--ambar);            /* acento cálido: avisos y detalles */
+  --color-emergencia: var(--emergencia);  /* botón de alerta */
+  --color-exito: var(--exito);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --radius: 0.75rem;
+
+  --background: oklch(0.975 0.006 255);
+  --foreground: oklch(0.22 0.04 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.04 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.04 262);
+  --primary: oklch(0.36 0.12 263);
+  --primary-foreground: oklch(0.985 0.004 255);
+  --secondary: oklch(0.94 0.02 258);
+  --secondary-foreground: oklch(0.3 0.09 263);
+  --muted: oklch(0.955 0.01 255);
+  --muted-foreground: oklch(0.5 0.03 260);
+  --accent: oklch(0.95 0.05 85);
+  --accent-foreground: oklch(0.38 0.08 60);
+  --destructive: oklch(0.56 0.21 25);
+  --border: oklch(0.91 0.012 255);
+  --input: oklch(0.88 0.015 255);
+  --ring: oklch(0.55 0.15 263);
+
+  --marca: oklch(0.27 0.09 264);
+  --marca-2: oklch(0.45 0.17 262);
+  --ambar: oklch(0.8 0.16 75);
+  --emergencia: oklch(0.57 0.22 25);
+  --exito: oklch(0.6 0.14 155);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Fondo del encabezado y de las pantallas de acceso */
+  .fondo-marca {
+    background:
+      radial-gradient(120% 80% at 100% 0%, color-mix(in oklch, var(--marca-2) 70%, transparent) 0%, transparent 60%),
+      radial-gradient(80% 60% at 0% 100%, color-mix(in oklch, var(--ambar) 22%, transparent) 0%, transparent 60%),
+      var(--marca);
+  }
+
+  /* Textura sutil de puntos para que el fondo no se vea plano */
+  .textura-puntos {
+    background-image: radial-gradient(color-mix(in oklch, white 12%, transparent) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  /* Halo que "late" alrededor del botón de alerta */
+  .halo-alerta::before,
+  .halo-alerta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: var(--emergencia);
+    opacity: 0.35;
+    animation: latido 2.4s ease-out infinite;
+    z-index: -1;
+  }
+  .halo-alerta::after {
+    animation-delay: 1.2s;
+  }
+}
+
+@keyframes latido {
+  0% { transform: scale(1); opacity: 0.35; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+/* Quien activa "reducir movimiento" en su celular no ve animaciones infinitas */
+@media (prefers-reduced-motion: reduce) {
+  .halo-alerta::before,
+  .halo-alerta::after {
+    animation: none;
+  }
+}
+
+/* Leaflet: los mapas no deben quedar por encima del menú inferior */
+.leaflet-container {
+  font-family: inherit;
+  isolation: isolate;
 }

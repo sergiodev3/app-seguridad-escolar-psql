@@ -1,20 +1,24 @@
 // client/src/paginas/Mapa.tsx — Módulo 1: mapa de zonas de riesgo
 import { useEffect, useState } from 'react';
 import { Circle, Marker, Popup } from 'react-leaflet';
-import { api } from '../lib/api';
-import type { ReporteMapa, TipoReporte } from '../lib/tipos';
-import { Encabezado } from '../componentes/Encabezado';
-import { MapaBase } from '../componentes/MapaBase';
-import { PLANTEL } from '../lib/config';
+import { Map as IconoMapa } from 'lucide-react';
+import { api } from '@/lib/api';
+import { PLANTEL } from '@/lib/config';
+import { FRANJAS, TIPOS } from '@/lib/formato';
+import type { ReporteMapa } from '@/lib/tipos';
+import { EncabezadoPagina } from '@/componentes/EncabezadoPagina';
+import { MapaBase } from '@/componentes/MapaBase';
+import { OpcionesChip } from '@/componentes/OpcionesChip';
+import { Badge } from '@/componentes/ui/badge';
+import { Card, CardContent } from '@/componentes/ui/card';
 
-const COLORES: Record<TipoReporte, string> = {
-  asalto: '#c62828', agresion: '#ef6c00', acoso: '#6a1b9a', sospechoso: '#1565c0', otro: '#546e7a'
-};
+const FILTRO_TIPO = [{ valor: '', etiqueta: 'Todos' }, ...Object.entries(TIPOS).map(([valor, t]) => ({ valor, etiqueta: t.etiqueta, color: t.color }))];
+const FILTRO_FRANJA = [{ valor: '', etiqueta: 'Todo horario' }, ...Object.entries(FRANJAS).map(([valor, etiqueta]) => ({ valor, etiqueta }))];
 
 export function Mapa() {
   const [tipo, setTipo] = useState('');
   const [franja, setFranja] = useState('');
-  const [reportes, setReportes] = useState<ReporteMapa[]>([]);
+  const [reportes, setReportes] = useState<ReporteMapa[] | null>(null);
 
   // Cada vez que cambia un filtro, React vuelve a ejecutar este efecto y pide las zonas
   useEffect(() => {
@@ -24,38 +28,36 @@ export function Mapa() {
 
   return (
     <>
-      <Encabezado titulo="Mapa de zonas de riesgo" />
-      <main>
-        <form style={{ flexDirection: 'row' }}>
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
-            <option value="">Todos los tipos</option>
-            <option value="asalto">Asalto</option>
-            <option value="agresion">Agresión</option>
-            <option value="acoso">Acoso</option>
-            <option value="sospechoso">Persona sospechosa</option>
-            <option value="otro">Otro</option>
-          </select>
-          <select value={franja} onChange={(e) => setFranja(e.target.value)}>
-            <option value="">Todo horario</option>
-            <option value="entrada">Entrada</option>
-            <option value="salida">Salida</option>
-            <option value="otra">Otra</option>
-          </select>
-        </form>
-        <MapaBase zoom={16}>
-          <Marker position={PLANTEL}><Popup>Plantel</Popup></Marker>
-          {reportes.map((r) => (
-            <Circle
-              key={r.id}
-              center={[Number(r.lat), Number(r.lng)]}
-              radius={100}
-              pathOptions={{ color: COLORES[r.tipo], fillOpacity: 0.25 }}
-            >
-              <Popup><b>{r.tipo}</b><br />{r.fecha} · {r.franja}</Popup>
-            </Circle>
-          ))}
-        </MapaBase>
-      </main>
+      <EncabezadoPagina
+        titulo="Mapa de zonas"
+        descripcion="Zonas aproximadas (100 m) de incidentes aprobados por un moderador."
+        icono={IconoMapa}
+      >
+        <Badge variant="secondary" className="h-7 px-3 text-sm font-semibold">
+          {reportes === null ? 'Cargando…' : `${reportes.length} ${reportes.length === 1 ? 'zona' : 'zonas'}`}
+        </Badge>
+      </EncabezadoPagina>
+
+      <Card className="mb-4">
+        <CardContent className="grid gap-3">
+          <OpcionesChip nombre="filtro-tipo" opciones={FILTRO_TIPO} valor={tipo} alCambiar={setTipo} etiquetaAccesible="Filtrar por tipo" />
+          <OpcionesChip nombre="filtro-franja" opciones={FILTRO_FRANJA} valor={franja} alCambiar={setFranja} etiquetaAccesible="Filtrar por horario" />
+        </CardContent>
+      </Card>
+
+      <MapaBase zoom={16} className="h-[60svh]">
+        <Marker position={PLANTEL}><Popup>Plantel</Popup></Marker>
+        {reportes?.map((r) => (
+          <Circle
+            key={r.id}
+            center={[Number(r.lat), Number(r.lng)]}
+            radius={100}
+            pathOptions={{ color: TIPOS[r.tipo].color, fillOpacity: 0.25 }}
+          >
+            <Popup><b>{TIPOS[r.tipo].etiqueta}</b><br />{String(r.fecha).slice(0, 10)} · {FRANJAS[r.franja]}</Popup>
+          </Circle>
+        ))}
+      </MapaBase>
     </>
   );
 }
