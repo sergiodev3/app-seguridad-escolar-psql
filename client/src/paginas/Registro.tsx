@@ -1,25 +1,32 @@
 // client/src/paginas/Registro.tsx — crear cuenta
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { api, textoDeError } from '../lib/api';
-import { guardarSesion } from '../lib/sesion';
-import type { Sesion } from '../lib/tipos';
-import { Encabezado } from '../componentes/Encabezado';
-import { Mensaje } from '../componentes/Mensaje';
-import { useMensaje } from '../componentes/useMensaje';
+import { CircleAlert, Loader2, UserPlus } from 'lucide-react';
+import { api, textoDeError } from '@/lib/api';
+import { guardarSesion } from '@/lib/sesion';
+import type { Sesion } from '@/lib/tipos';
+import { PlantillaAcceso } from '@/componentes/PlantillaAcceso';
+import { Campo } from '@/componentes/Campo';
+import { Alert, AlertDescription } from '@/componentes/ui/alert';
+import { Button } from '@/componentes/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/componentes/ui/card';
+import { Input } from '@/componentes/ui/input';
 
 export function Registro() {
   const navegar = useNavigate();
-  const { mensaje, mostrar } = useMensaje();
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
   async function registrar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     const { confirmar, ...datos } = Object.fromEntries(new FormData(evento.currentTarget)) as Record<string, string>;
+    setError(null);
 
     // Validación en el cliente: ayuda al usuario, pero la REAL está en el servidor (RN-03)
-    if (datos.password.length < 8) return mostrar('La contraseña debe tener al menos 8 caracteres', true);
-    if (datos.password !== confirmar) return mostrar('Las contraseñas no coinciden', true);
+    if (datos.password.length < 8) return setError('La contraseña debe tener al menos 8 caracteres');
+    if (datos.password !== confirmar) return setError('Las contraseñas no coinciden');
 
+    setEnviando(true);
     try {
       await api('/auth/registro', { metodo: 'POST', datos });
       // Cuenta creada: iniciamos sesión de una vez para no pedir los datos otra vez
@@ -29,34 +36,56 @@ export function Registro() {
       });
       guardarSesion(sesion);
       navegar('/inicio');
-    } catch (error) {
-      mostrar(textoDeError(error), true);
+    } catch (e) {
+      setError(textoDeError(e));
+      setEnviando(false);
     }
   }
 
   return (
-    <>
-      <Encabezado titulo="Seguridad Escolar" enlace={{ a: '/', texto: 'Iniciar sesión' }} />
-      <main>
-        <h2>Crear cuenta</h2>
-        <form onSubmit={registrar}>
-          <label htmlFor="nombre">Nombre completo</label>
-          <input id="nombre" name="nombre" required />
-          <label htmlFor="matricula">Matrícula</label>
-          <input id="matricula" name="matricula" required />
-          <label htmlFor="grupoEscolar">Grupo (por ejemplo 3A)</label>
-          <input id="grupoEscolar" name="grupoEscolar" required />
-          <label htmlFor="password">Contraseña (mínimo 8 caracteres)</label>
-          <input id="password" name="password" type="password" required minLength={8} />
-          <label htmlFor="confirmar">Confirma tu contraseña</label>
-          <input id="confirmar" name="confirmar" type="password" required minLength={8} />
-          <label htmlFor="codigo">Código de registro del plantel</label>
-          <input id="codigo" name="codigo" required />
-          <button type="submit">Crear cuenta</button>
-          <Mensaje mensaje={mensaje} />
-        </form>
-        <p>¿Ya tienes cuenta? <Link to="/">Inicia sesión</Link></p>
-      </main>
-    </>
+    <PlantillaAcceso>
+      <Card className="shadow-2xl shadow-black/30 [--card-spacing:--spacing(6)]">
+        <CardHeader>
+          <CardTitle className="text-xl font-extrabold">Crear cuenta</CardTitle>
+          <CardDescription>Necesitas el código que te dio tu docente.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={registrar} className="grid gap-4">
+            <Campo id="nombre" etiqueta="Nombre completo">
+              <Input id="nombre" name="nombre" autoComplete="name" required className="h-11" />
+            </Campo>
+            <div className="grid grid-cols-[1fr_7rem] gap-3">
+              <Campo id="matricula" etiqueta="Matrícula">
+                <Input id="matricula" name="matricula" autoComplete="username" required className="h-11" />
+              </Campo>
+              <Campo id="grupoEscolar" etiqueta="Grupo">
+                <Input id="grupoEscolar" name="grupoEscolar" placeholder="3A" required className="h-11" />
+              </Campo>
+            </div>
+            <Campo id="password" etiqueta="Contraseña" ayuda="Mínimo 8 caracteres.">
+              <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} className="h-11" />
+            </Campo>
+            <Campo id="confirmar" etiqueta="Confirma tu contraseña">
+              <Input id="confirmar" name="confirmar" type="password" autoComplete="new-password" required minLength={8} className="h-11" />
+            </Campo>
+            <Campo id="codigo" etiqueta="Código de registro del plantel">
+              <Input id="codigo" name="codigo" required className="h-11 font-mono tracking-widest" />
+            </Campo>
+            {error && (
+              <Alert variant="destructive">
+                <CircleAlert />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <Button type="submit" size="xl" disabled={enviando}>
+              {enviando ? <Loader2 className="animate-spin" /> : <UserPlus />} Crear cuenta
+            </Button>
+          </form>
+        </CardContent>
+        <CardFooter className="justify-center border-t py-4 text-sm text-muted-foreground">
+          ¿Ya tienes cuenta?&nbsp;<Link to="/" className="font-semibold text-primary hover:underline">Inicia sesión</Link>
+        </CardFooter>
+      </Card>
+    </PlantillaAcceso>
   );
 }
