@@ -34,7 +34,7 @@ Es el proyecto de referencia de la materia de desarrollo de aplicaciones web: el
 
 | Dato | Valor |
 | --- | --- |
-| Moderador inicial | matrícula `moderador`, contraseña `moderador123` |
+| Moderador inicial | matrícula `moderador`, contraseña: el valor de `MODERADOR_PASSWORD` en `.env` |
 | Código de registro para alumnos | el valor de `CODIGO_REGISTRO` en `.env` (por defecto `CBT2026`) |
 | Documentación interactiva de la API | http://localhost:3000/api-docs (Swagger) |
 | Prueba de salud | http://localhost:3000/api/salud |
@@ -291,7 +291,7 @@ erDiagram
 La columna `usuarios.rol` solo admite dos valores (`CHECK (rol IN ('alumno','moderador'))`):
 
 - **Alumno**: se crea desde la página `/registro` con el código del plantel (RN-01). Todo registro nace como `alumno`.
-- **Moderador**: no se registra desde la app; `src/db/init.js` crea la cuenta inicial (`moderador` / `moderador123`, cámbiala en producción).
+- **Moderador**: no se registra desde la app; `src/db/init.js` crea la cuenta inicial con matrícula `moderador` y la contraseña de `MODERADOR_PASSWORD`. Para cambiarla: cambiar la variable y volver a correr `npm run db:init`.
 
 El moderador también tiene sesión, así que puede usar todo lo que usa un alumno **más** sus funciones propias. Las rutas exclusivas están protegidas en el servidor con `soloRol('moderador')`, y la ruta `/moderador` con `<RutaPrivada rol="moderador" />`.
 
@@ -601,6 +601,7 @@ npx shadcn@latest add dialog     # queda en src/componentes/ui/dialog.tsx
 | `DATABASE_URL` | `postgresql://postgres:clave@localhost:5432/seguridad_escolar` | Conexión a PostgreSQL |
 | `JWT_SECRETO` | una frase larga | Firma de los tokens |
 | `CODIGO_REGISTRO` | `CBT2026` | Código que piden para registrarse |
+| `MODERADOR_PASSWORD` | una contraseña de 8+ caracteres | Contraseña del moderador; `db:init` se niega a correr sin ella |
 | `TELEFONO_POLICIA` | `8100000000` | Número inicial del botón de alerta |
 | `FRONTEND_URL` | `http://localhost:3000` | Orígenes permitidos por CORS (separados por coma) |
 
@@ -662,6 +663,7 @@ La API se configura en el panel de **Railway**. La vista solo necesita una varia
 | `DATABASE_URL` | Railway | La que genera el servicio PostgreSQL de Railway | Secreta. Se enlaza desde el servicio de la base de datos |
 | `JWT_SECRETO` | Railway | Frase larga y aleatoria, distinta a la de local | Secreta. Si se filtra, cualquiera puede fabricar tokens |
 | `CODIGO_REGISTRO` | Railway | Código que el docente da al grupo | Semisecreta: solo la conoce el grupo |
+| `MODERADOR_PASSWORD` | Railway | Contraseña larga, distinta a la de local | Secreta. Quien la tenga ve nombres de alumnos y ubicaciones de alertas |
 | `TELEFONO_POLICIA` | Railway | Número del botón de alerta | Valor inicial; el moderador lo cambia desde la app |
 | `FRONTEND_URL` | Railway | `https://<su-app>.vercel.app` | Orígenes permitidos por CORS, separados por coma |
 | `PORT` | Railway (automática) | La asigna Railway | No se captura. `server.js` la lee antes que `PUERTO` |
@@ -901,7 +903,7 @@ El rol sale de `req.usuario.rol`, que viene **del token firmado**, no de algo qu
 | Los secretos no están en el código | `process.env.JWT_SECRETO`, `process.env.DATABASE_URL` |
 | `.env` nunca se sube | Está en `.gitignore`; solo se sube `.env.example` con valores de ejemplo |
 | Local y producción usan secretos distintos | `.env` en la PC; variables en el panel de Railway |
-| Las cuentas iniciales se cambian | La cuenta `moderador` / `moderador123` de `init.js` se cambia en producción |
+| Ninguna contraseña en el código | La del moderador viene de `MODERADOR_PASSWORD`; `init.js` no corre sin ella |
 
 > Si un secreto llega a subirse a GitHub, borrarlo en un commit nuevo **no basta**: queda en el historial. Hay que cambiarlo (rotarlo) de inmediato.
 
