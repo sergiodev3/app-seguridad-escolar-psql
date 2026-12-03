@@ -7,6 +7,7 @@ import { guardarSesion } from '@/lib/sesion';
 import type { Sesion } from '@/lib/tipos';
 import { PlantillaAcceso } from '@/componentes/PlantillaAcceso';
 import { Campo } from '@/componentes/Campo';
+import { InputPassword } from '@/componentes/InputPassword';
 import { Alert, AlertDescription } from '@/componentes/ui/alert';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/componentes/ui/card';
@@ -35,7 +36,7 @@ export function Registro() {
         datos: { matricula: datos.matricula, password: datos.password }
       });
       guardarSesion(sesion);
-      navegar('/inicio');
+      navegar('/inicio', { replace: true });   // replace: el registro no queda en el historial
     } catch (e) {
       setError(textoDeError(e));
       setEnviando(false);
@@ -63,10 +64,10 @@ export function Registro() {
               </Campo>
             </div>
             <Campo id="password" etiqueta="Contraseña" ayuda="Mínimo 8 caracteres.">
-              <Input id="password" name="password" type="password" autoComplete="new-password" required minLength={8} className="h-11" />
+              <InputPassword id="password" name="password" autoComplete="new-password" required minLength={8} className="h-11" />
             </Campo>
             <Campo id="confirmar" etiqueta="Confirma tu contraseña">
-              <Input id="confirmar" name="confirmar" type="password" autoComplete="new-password" required minLength={8} className="h-11" />
+              <InputPassword id="confirmar" name="confirmar" autoComplete="new-password" required minLength={8} className="h-11" />
             </Campo>
             <Campo id="codigo" etiqueta="Código de registro del plantel">
               <Input id="codigo" name="codigo" required className="h-11 font-mono tracking-widest" />

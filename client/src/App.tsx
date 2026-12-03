@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Cargando } from '@/componentes/Cargando';
 import { RutaPrivada } from '@/componentes/RutaPrivada';
+import { RutaPublica } from '@/componentes/RutaPublica';
 import { PlantillaApp } from '@/componentes/PlantillaApp';
 import { Toaster } from '@/componentes/ui/sonner';
 import { Login } from '@/paginas/Login';
@@ -22,8 +23,11 @@ export default function App() {
     <BrowserRouter>
       <Suspense fallback={<Cargando />}>
         <Routes>
-          <Route path="/" element={<Login />} />
-          <Route path="/registro" element={<Registro />} />
+          {/* Rutas sin sesión: si ya hay sesión, el guardia manda a /inicio */}
+          <Route element={<RutaPublica />}>
+            <Route path="/" element={<Login />} />
+            <Route path="/registro" element={<Registro />} />
+          </Route>
 
           {/* Rutas con sesión: primero el guardia, luego la plantilla (encabezado + menú), luego la página */}
           <Route element={<RutaPrivada />}>

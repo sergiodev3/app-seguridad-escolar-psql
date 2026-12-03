@@ -8,6 +8,7 @@ import type { Sesion } from '@/lib/tipos';
 import { PlantillaAcceso } from '@/componentes/PlantillaAcceso';
 import { InstalarApp } from '@/componentes/InstalarApp';
 import { Campo } from '@/componentes/Campo';
+import { InputPassword } from '@/componentes/InputPassword';
 import { Alert, AlertDescription } from '@/componentes/ui/alert';
 import { Button } from '@/componentes/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/componentes/ui/card';
@@ -25,7 +26,7 @@ export function Login() {
     setEnviando(true);
     try {
       guardarSesion(await api<Sesion>('/auth/login', { metodo: 'POST', datos }));
-      navegar('/inicio');
+      navegar('/inicio', { replace: true });   // replace: el login no queda en el historial
     } catch (e) {
       setError(textoDeError(e));
       setEnviando(false);
@@ -45,7 +46,7 @@ export function Login() {
               <Input id="matricula" name="matricula" autoComplete="username" required className="h-11" />
             </Campo>
             <Campo id="password" etiqueta="Contraseña">
-              <Input id="password" name="password" type="password" autoComplete="current-password" required minLength={8} className="h-11" />
+              <InputPassword id="password" name="password" autoComplete="current-password" required minLength={8} className="h-11" />
             </Campo>
             {error && (
               <Alert variant="destructive">
