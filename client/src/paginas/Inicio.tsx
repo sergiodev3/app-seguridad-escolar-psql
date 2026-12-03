@@ -30,8 +30,10 @@ export function Inicio() {
     ? [...ACCESOS, { a: '/moderador', titulo: 'Panel del moderador', texto: 'Alertas, reportes y configuración', icono: ShieldAlert, tono: 'bg-amber-100 text-amber-800' }]
     : ACCESOS;
 
+  // grid-cols-1 = minmax(0,1fr): sin columnas explícitas, la columna "auto" crece hasta el texto
+  // sin saltos (truncate) más largo y la página se desborda a lo ancho en el celular
   return (
-    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
+    <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
       <section className="space-y-2 md:col-span-2">
         <p className="text-sm font-semibold text-muted-foreground">{saludo()},</p>
         <h1 className="text-3xl font-extrabold tracking-tight">{nombreCorto} 👋</h1>
@@ -50,7 +52,7 @@ export function Inicio() {
 
       <section className="space-y-3">
         <h2 className="text-sm font-bold tracking-[0.14em] text-muted-foreground uppercase">Accesos rápidos</h2>
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-1 gap-3">
           {accesos.map(({ a, titulo, texto, icono: Icono, tono }) => (
             <li key={a}>
               <Link
